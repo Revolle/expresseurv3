@@ -1,3 +1,6 @@
 *.stl
 .vs/expresseur/v17/.wsuo
 *.7z
+*.gbr
+*.gbrjob
+*.drl

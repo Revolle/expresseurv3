@@ -39,9 +39,9 @@
         "other_text_thickness": 0.15,
         "other_text_upright": false,
         "pads": {
-          "drill": 2.5,
-          "height": 2.5,
-          "width": 2.5
+          "drill": 0.7,
+          "height": 1.7,
+          "width": 1.7
         },
         "silk_line_width": 0.1,
         "silk_text_italic": false,
@@ -213,7 +213,8 @@
         }
       ],
       "track_widths": [
-        0.0
+        0.0,
+        1.0
       ],
       "tuning_pattern_settings": {
         "diff_pair_defaults": {
@@ -678,7 +679,7 @@
         "uuid": "6e0c9e1f-cd01-43f0-a91f-6c2e63445033"
       }
     ],
-    "used_designators": "#PWR1-2,D1-3,J1-5,R1-6,RL1,U1-3",
+    "used_designators": "#PWR1-2,D1-3,J1-9,R1-6,RL1,U1-3",
     "variants": []
   },
   "sheets": [
