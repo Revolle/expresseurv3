@@ -929,6 +929,12 @@
 		)
 	)
 	(junction
+		(at 115.57 81.28)
+		(diameter 0)
+		(color 0 0 0 0)
+		(uuid "061008b2-a0f3-4a7f-9e53-4f48bb2855f5")
+	)
+	(junction
 		(at 115.57 66.04)
 		(diameter 0)
 		(color 0 0 0 0)
@@ -965,6 +971,12 @@
 		(uuid "227bc434-608c-4461-a84d-f264ea476120")
 	)
 	(junction
+		(at 115.57 73.66)
+		(diameter 0)
+		(color 0 0 0 0)
+		(uuid "38a6f92b-2030-47ff-a38e-4050154bc492")
+	)
+	(junction
 		(at 149.86 66.04)
 		(diameter 0)
 		(color 0 0 0 0)
@@ -989,28 +1001,22 @@
 		(uuid "774bfdf7-d498-41fc-962d-3545b72c81c7")
 	)
 	(junction
-		(at 115.57 81.28)
-		(diameter 0)
-		(color 0 0 0 0)
-		(uuid "7b0fff85-239d-449f-8da2-b8f4053df26c")
-	)
-	(junction
 		(at 149.86 81.28)
 		(diameter 0)
 		(color 0 0 0 0)
 		(uuid "84521b5a-cbf7-4962-ab33-b80d20b8e2c0")
 	)
 	(junction
-		(at 115.57 73.66)
-		(diameter 0)
-		(color 0 0 0 0)
-		(uuid "85bc3c10-e74c-4802-a9e1-08bd513d1bbb")
-	)
-	(junction
 		(at 149.86 50.8)
 		(diameter 0)
 		(color 0 0 0 0)
 		(uuid "863d0141-8636-49c9-b502-b1cfd79d1fab")
+	)
+	(junction
+		(at 83.82 73.66)
+		(diameter 0)
+		(color 0 0 0 0)
+		(uuid "8bd1cc30-9ecf-40cf-8b7a-f2eb77c4e36c")
 	)
 	(junction
 		(at 149.86 73.66)
@@ -1023,12 +1029,6 @@
 		(diameter 0)
 		(color 0 0 0 0)
 		(uuid "9b42c0fe-d03d-405a-9876-0f6f0b3e7ddc")
-	)
-	(junction
-		(at 83.82 73.66)
-		(diameter 0)
-		(color 0 0 0 0)
-		(uuid "9c01d1c7-590e-407d-8f36-a3cc6a1d94ce")
 	)
 	(junction
 		(at 100.33 60.96)
@@ -1236,7 +1236,7 @@
 			(width 0)
 			(type default)
 		)
-		(uuid "6503cb59-9793-44b3-9d4f-a418adb6748a")
+		(uuid "723f8ba9-a965-411e-af99-a0f238c376f7")
 	)
 	(wire
 		(pts
@@ -1257,6 +1257,16 @@
 			(type default)
 		)
 		(uuid "796e80e3-7e56-4b4b-8534-33e73f89ae00")
+	)
+	(wire
+		(pts
+			(xy 115.57 73.66) (xy 124.46 73.66)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "7efce362-ec2b-4656-b193-55b127b8ba56")
 	)
 	(wire
 		(pts
@@ -1290,13 +1300,13 @@
 	)
 	(wire
 		(pts
-			(xy 115.57 73.66) (xy 124.46 73.66)
+			(xy 83.82 73.66) (xy 92.71 73.66)
 		)
 		(stroke
 			(width 0)
 			(type default)
 		)
-		(uuid "aafd53e4-faff-4fcc-a684-7ddfc1a73897")
+		(uuid "b55bea77-d07d-459c-80d6-72c0388f5746")
 	)
 	(wire
 		(pts
@@ -1397,16 +1407,6 @@
 			(type default)
 		)
 		(uuid "f9561647-0d76-4179-91b8-c086628b7363")
-	)
-	(wire
-		(pts
-			(xy 83.82 73.66) (xy 92.71 73.66)
-		)
-		(stroke
-			(width 0)
-			(type default)
-		)
-		(uuid "fac9016d-c967-4d96-bac8-e149bb86efe6")
 	)
 	(symbol
 		(lib_id "Connector_Generic:Conn_01x01")
@@ -2308,7 +2308,7 @@
 	)
 	(symbol
 		(lib_id "Connector_Generic:Conn_01x01")
-		(at 78.74 73.66 0)
+		(at 144.78 73.66 0)
 		(mirror y)
 		(unit 1)
 		(body_style 1)
@@ -2319,7 +2319,7 @@
 		(dnp no)
 		(uuid "a848f0dd-76f5-4fb6-8444-66802a79181d")
 		(property "Reference" "J8"
-			(at 76.2 72.3899 0)
+			(at 142.24 72.3899 0)
 			(show_name no)
 			(do_not_autoplace no)
 			(effects
@@ -2330,7 +2330,7 @@
 			)
 		)
 		(property "Value" "adcr"
-			(at 76.2 74.9299 0)
+			(at 142.24 74.9299 0)
 			(show_name no)
 			(do_not_autoplace no)
 			(effects
@@ -2341,7 +2341,7 @@
 			)
 		)
 		(property "Footprint" "Connector_Wire:SolderWire-0.15sqmm_1x01_D0.5mm_OD1.5mm"
-			(at 78.74 73.66 0)
+			(at 144.78 73.66 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -2352,7 +2352,7 @@
 			)
 		)
 		(property "Datasheet" ""
-			(at 78.74 73.66 0)
+			(at 144.78 73.66 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -2363,7 +2363,7 @@
 			)
 		)
 		(property "Description" "Generic connector, single row, 01x01, script generated (kicad-library-utils/schlib/autogen/connector/)"
-			(at 78.74 73.66 0)
+			(at 144.78 73.66 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -2874,7 +2874,7 @@
 	)
 	(symbol
 		(lib_id "Connector_Generic:Conn_01x01")
-		(at 78.74 81.28 0)
+		(at 144.78 81.28 0)
 		(mirror y)
 		(unit 1)
 		(body_style 1)
@@ -2885,7 +2885,7 @@
 		(dnp no)
 		(uuid "ee74da63-9acc-46be-9af4-8eba4e022bee")
 		(property "Reference" "J9"
-			(at 76.2 80.0099 0)
+			(at 142.24 80.0099 0)
 			(show_name no)
 			(do_not_autoplace no)
 			(effects
@@ -2896,7 +2896,7 @@
 			)
 		)
 		(property "Value" "Gnd"
-			(at 76.2 82.5499 0)
+			(at 142.24 82.5499 0)
 			(show_name no)
 			(do_not_autoplace no)
 			(effects
@@ -2907,7 +2907,7 @@
 			)
 		)
 		(property "Footprint" "Connector_Wire:SolderWire-0.15sqmm_1x01_D0.5mm_OD1.5mm"
-			(at 78.74 81.28 0)
+			(at 144.78 81.28 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -2918,7 +2918,7 @@
 			)
 		)
 		(property "Datasheet" ""
-			(at 78.74 81.28 0)
+			(at 144.78 81.28 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -2929,7 +2929,7 @@
 			)
 		)
 		(property "Description" "Generic connector, single row, 01x01, script generated (kicad-library-utils/schlib/autogen/connector/)"
-			(at 78.74 81.28 0)
+			(at 144.78 81.28 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
