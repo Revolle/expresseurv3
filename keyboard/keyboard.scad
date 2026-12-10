@@ -180,7 +180,7 @@ module pcb()
                 {
                     translate([0,5*pouce/2,cny70_z])
                         rotate([180,0,0])
-                            cny70(0.3);
+                            cny70();
                     translate([2*pouce,pouce,0])
                         resistance();
                     translate([3*pouce,pouce,0])
@@ -444,7 +444,7 @@ module boitier_haut()
 *rotate([180,0,0])
     translate([0,0,vis_h+vis_tete_h])
         vis(15,0);
-teensy4() ;
+*teensy4() ;
 *cny70() ;
 *capteur(20) ;
 *difference()
@@ -459,7 +459,7 @@ teensy4() ;
 *boitier_bas() ;
 //*translate([boitier_x  +2,0,-boitier_coupe_z - boitier_z/2 + renfort_z ])
 *   boitier_haut() ;
-*pcb();
+pcb();
 *difference()
 {
     union()
