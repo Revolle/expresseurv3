@@ -3,6 +3,8 @@ e=3 ;
 
 micro_d= 8 ;
 micro_l=14 ;
+micro_d2=8.3;
+micro_l2=7;
 
 tenor_x=31.6 ;
 tenor_y=10 ;
@@ -10,8 +12,12 @@ tenor_z=15;
 tenor_d=45 ;
 tenor_dz = sqrt(tenor_d*tenor_d/4 - tenor_x*tenor_x/4) ;
 tenor_arr_d=3;
-tenor_sifflet_x=18;
+tenor_sifflet_x=26;
 tenor_micro_dz = sqrt(tenor_d*tenor_d/4 - tenor_sifflet_x*tenor_sifflet_x/4) ;
+
+tenor_teton_martyr_d = 3 ;
+tenor_teton_d = 2 ;
+tenor_teton_h = 1 ;
 
 module sifflet()
 {
@@ -38,7 +44,7 @@ module porte_micro()
         union()
         {
             // boitier
-            scale([1.2,0.98,1.2])
+            scale([1.3,0.98,1.3])
                 sifflet();
             hull()
             {
@@ -64,16 +70,25 @@ module porte_micro()
         translate([tenor_sifflet_x/2+micro_l/2,-tenor_y/2-micro_d/2-e/2,tenor_z/2+micro_d/2+e/2+tenor_micro_dz-tenor_dz])
             rotate([0,90,0])
                 cylinder(d=micro_d, h = micro_l+10, center = true );
-    // teton antiglissement
-        translate([0,0,-tenor_z/2+e])
+        translate([tenor_sifflet_x/2+micro_l2/2,-tenor_y/2-micro_d/2-e/2,tenor_z/2+micro_d/2+e/2+tenor_micro_dz-tenor_dz])
             rotate([0,90,0])
-                cylinder(d=e,h=50,center=true);
+                cylinder(d=micro_d2, h = micro_l2, center = true );
+        // trou pour le martyr de percage du teton antiglissement
+        *translate([0,0,-tenor_z/2+e])
+            rotate([0,90,0])
+                cylinder(d=tenor_teton_martyr_d,h=50,center=true);
     }
+    // teton antiglissement
+    for(i=[-1:2:1])
+        translate([i*(tenor_x/2-tenor_teton_h/2),0,-tenor_z/2+e])
+            rotate([0,90,0])
+                cylinder(d=tenor_teton_d,h=tenor_teton_h,center=true);
+
 }
 
 
-*sifflet() ;
-difference()
+porte_micro() ;
+*difference()
 {
     porte_micro() ;
     translate([0,-100-tenor_y/2,0])
