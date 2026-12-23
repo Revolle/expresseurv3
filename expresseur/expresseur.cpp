@@ -1,4 +1,4 @@
-/////////////////////////////////////////////////////////////////////////////
+ï»¿/////////////////////////////////////////////////////////////////////////////
 // Purpose:     expresseur V3
 // Author:      Franck REVOLLE
 // Copyright:   (c) Franck REVOLLE Expresseur
@@ -904,7 +904,7 @@ bool Expresseur::OnKeyDown(wxKeyEvent& event)
 {
 	if (nbkeydown >= 0)
 	{
-		// stock les evenements claviers, pour un éventuel réglage du clavier, pendant un OnKeydowInfoLua
+		// stock les evenements claviers, pour un Ã©ventuel rÃ©glage du clavier, pendant un OnKeydowInfoLua
 		keyboardDisposal[nbkeydown] = event.GetKeyCode();
 		nbkeydown++;
 		wxString s;

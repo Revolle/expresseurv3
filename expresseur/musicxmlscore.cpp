@@ -1,4 +1,4 @@
-/////////////////////////////////////////////////////////////////////////////
+ï»¿/////////////////////////////////////////////////////////////////////////////
 // Name:        muscixmlscore.cpp
 // Purpose:     display a musicxml of the score 
 // Author:      Franck REVOLLE
@@ -726,13 +726,13 @@ void musicxmlscore::setPosition(int pos, bool playing)
 
 void musicxmlscore::onPaint(wxPaintEvent& WXUNUSED (event))
 {
-	// Il faut obligatoirement créer un wxPaintDC dans un EVT_PAINT.
+	// Il faut obligatoirement crÃ©er un wxPaintDC dans un EVT_PAINT.
 	wxPaintDC dc(this);
 
-	// Récupère la région de mise à jour (endommagee) depuis l'événement
+	// RÃ©cupÃ¨re la rÃ©gion de mise Ã  jour (endommagee) depuis l'Ã©vÃ©nement
 	wxRegion updateRegion = GetUpdateRegion();
 
-	// Itérateur sur les rectangles de la région
+	// ItÃ©rateur sur les rectangles de la rÃ©gion
 	for (wxRegionIterator it(updateRegion); it; ++it)
 	{
 		wxRect r = it.GetRect();
@@ -1015,7 +1015,7 @@ bool musicxmlscore::newLayout(wxSize sizeClient)
 	lilyexe = fcwd.GetFullPath();
 #else
 #ifdef _DEBUG
-	fcwd.SetPath("C:\\Users\\franc\\Documents\\lilypond\\lilypond-2.26.0");
+	fcwd.SetPath("C:\\Users\\frevo\\Documents\\lilypond\\lilypond-2.26.0");
 #else
 	fcwd.SetPath(getCwdDir());
 	fcwd.AppendDir("lilypond");

@@ -6,3 +6,10 @@
 *.drl
 keyboard/kicad_keyboard/.history/
 keyboard/kicad_keyboard/~keyboard.kicad_sch.lck
+*.lck
+.vs/expresseur/v18/.suo
+*.vsidx
+*.vsidx
+.vs/expresseur/v18/DocumentLayout.backup.json
+.vs/expresseur/v18/Browse.VC.db
+.vs/expresseur/v18/.suo

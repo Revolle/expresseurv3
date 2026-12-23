@@ -1,4 +1,4 @@
-/////////////////////////////////////////////////////////////////////////////
+ï»¿/////////////////////////////////////////////////////////////////////////////
 // Name:        bitmapscore.cpp
 // Purpose:     display a bitmap of the score /  expresseur V3
 // Author:      Franck REVOLLE
@@ -212,13 +212,13 @@ void bitmapscore::setPosition(int pos, bool WXUNUSED( playing))
 }
 void bitmapscore::onPaint(wxPaintEvent& WXUNUSED(event))
 {
-	// Il faut obligatoirement créer un wxPaintDC dans un EVT_PAINT.
+	// Il faut obligatoirement crÃ©er un wxPaintDC dans un EVT_PAINT.
 	wxPaintDC dc(this);
 
-	// Récupère la région de mise à jour (endommagee) depuis l'événement
+	// RÃ©cupÃ¨re la rÃ©gion de mise Ã  jour (endommagee) depuis l'Ã©vÃ©nement
 	wxRegion updateRegion = GetUpdateRegion();
 
-	// Itérateur sur les rectangles de la région
+	// ItÃ©rateur sur les rectangles de la rÃ©gion
 	for (wxRegionIterator it(updateRegion); it; ++it)
 	{
 		wxRect r = it.GetRect();

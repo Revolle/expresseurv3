@@ -62,7 +62,7 @@
 #include <windows.h>   /* required before including mmsystem.h */
 #include <mmsystem.h>  /* multimedia functions (such as MIDI) for Windows */
 #include <winbase.h>
-#define V_ASIO 1
+// #define V_ASIO 1
 #endif
 #include <assert.h>
 
@@ -774,7 +774,7 @@ static int LdmxOutAll(lua_State* L)
 
 	lock_mutex_out();
 
-	int nbArg = cap(lua_gettop(L),0,DMX_CH_MAX,0);
+	unsigned int nbArg = cap(lua_gettop(L),0,DMX_CH_MAX,0);
 	float* ptDmx = g_dmx_float_target;
 	float* pvDmx = g_dmx_float_value;
 	byte* pDmxByte = g_dmx_byte_value;
@@ -4459,6 +4459,7 @@ static int LasioSet(lua_State *L)
 	}
 	else
 	{
+#ifdef V_ASIO
 		if (BASS_ASIO_Init(nr_deviceasio, 0) == FALSE)
 		{
 			if (BASS_ASIO_ErrorGetCode() == BASS_ERROR_ALREADY)
@@ -4494,6 +4495,7 @@ static int LasioSet(lua_State *L)
 		{
 			BASS_ASIO_Free();
 		}
+#endif
 	}
 #endif
 	lua_pushinteger(L, buflen);

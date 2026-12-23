@@ -1,4 +1,4 @@
-$fn=10; // resolution 10 or 100
+$fn=100; // resolution 10 or 100
 
 micro_d = 8 ; // diametre micro
 
@@ -6,6 +6,7 @@ micro_d = 8 ; // diametre micro
 /*
 flute_d = 27.8 ;
 flute_tore_d = 4 ;
+flute_tore_dz = 0 ;
 flute_h=8; 
 flute_e = flute_tore_d+ 3 ;
 flute_micro_x = micro_d + 3 ;
@@ -16,9 +17,10 @@ flute_d_sifflet= 4 ;
 */
 
 // sopranino Aullos
+/*
 flute_d = 25.3;
 flute_tore_d = 4 ;
-flute_tore_dz = 5 ;
+flute_tore_dz = 0 ;
 flute_h=8; 
 flute_e = flute_tore_d+ 3 ;
 flute_micro_x = micro_d + 3 ;
@@ -26,19 +28,20 @@ flute_micro_y=micro_d + 3;
 flute_micro_z = micro_d + 3 ;
 flute_sifflet= 11 ;
 flute_d_sifflet= 7 ;
+*/
 
-/*
 // alto Aullos
-flute_d = 25.3; // diametre interne de la bague
-flute_tore_d = 4 ; // diametre tore de decoration de la flute
+flute_d = 36; // diametre interne de la bague
+flute_tore_d = 4.8 ; // diametre tore de decoration de la flute
+flute_tore_dz = 3.5 ;
 flute_h=8;  // hauteur de la bague
 flute_e = flute_tore_d+ 3 ;  // epaisseur de la bague
 flute_micro_x = micro_d + 3 ; // dimension porte micro
 flute_micro_y=micro_d + 3;
 flute_micro_z = micro_d + 3 ;
-flute_sifflet= 11 ;  //largeur du sifflet
-flute_d_sifflet= 1 ; // rajout a la alrgeur du sifflet pour l'evidement de la bague
-*/ 
+flute_sifflet= 13 ;  //largeur du sifflet
+flute_d_sifflet= 7 ; // rajout a la alrgeur du sifflet pour l'evidement de la bague
+
 
 flute_m();
 
