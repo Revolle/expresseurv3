@@ -1699,8 +1699,12 @@ int musicxmlcompile::compileNote(const c_part & part, const c_note & note, int m
 {
 
 	// compile a note in the lMusicxmlevents
-
-	wxASSERT(t >= 0);
+	if (t < 0)
+	{
+		mlog_in("compileNote : error t < 0, measureNr=%d, originalMeasureNr=%d, t=%d, division_measure=%d, division_beat=%d, division_quarter=%d, repeat=%d, key_fifths=%d",
+			measureNr, originalMeasureNr, t, division_measure, division_beat, division_quarter, repeat, key_fifths);	
+		t = 0;
+	}
 	// calcul du position dans le temps de la note
 	if ((note.grace)  || (note.rest.used) || (note.cue) || ((note.tie.used) && ((note.tie.stop) || (note.tie.compiled))))
 	{
@@ -1753,14 +1757,14 @@ void musicxmlcompile::compileTie(const c_part & part, const c_note & note, int *
 	// it updates measureNr and t with the end of the note, according to note.tie, which ties additional next notes
 
 	int current_division_measure = division_measure;
-	*t += note.duration;
-	if (*t >= current_division_measure)
-	{
-		*t = 0;
-		(*measureNr)++;
-	}
+	*t += (note.duration == NULL_INT) ? 0 : note.duration;
 	if ((note.tie.used == false) || (note.tie.start == false))
 		return;
+	if (*t >= current_division_measure)
+	{
+		*t -= current_division_measure;
+		(*measureNr)++;
+	}
 	// scan a note which can be tied to current note
 	for (auto & current_measure : part.measures )
 	{
@@ -1774,24 +1778,27 @@ void musicxmlcompile::compileTie(const c_part & part, const c_note & note, int *
 			{
 				if (current_measure_sequence.note.used)
 				{
+					// une appoggiature (grace) n'a pas de durée : compter 0
+					const int duration = (current_measure_sequence.note.duration == NULL_INT)
+						? 0 : current_measure_sequence.note.duration;
+
 					// process the note 
 					if (current_measure_sequence.note.chord)
-						current_t -= current_measure_sequence.note.duration;
-					if (note.pitch.used && current_measure_sequence.note.pitch.used 
-						&& (note.pitch.isEqual(current_measure_sequence.note.pitch)) 
+						current_t -= duration;                  // ex-ligne 1783
+					if (note.pitch.used && current_measure_sequence.note.pitch.used
+						&& (note.pitch.isEqual(current_measure_sequence.note.pitch))
 						&& (note.voice == current_measure_sequence.note.voice))
 					{
 						if (((*measureNr) == current_measure.number) && ((*t) == current_t))
 						{
 							if ((current_measure_sequence.note.tie.used) && (current_measure_sequence.note.tie.stop))
 							{
-								//current_measure_sequence.note.tie.compiled = true;
 								compileTie(part, current_measure_sequence.note, measureNr, t, current_division_measure);
 								return;
 							}
 						}
 					}
-					current_t += current_measure_sequence.note.duration;
+					current_t += duration;                      // ex-ligne 1798
 				}
 				if (current_measure_sequence.backup.used)
 				{
@@ -1799,7 +1806,7 @@ void musicxmlcompile::compileTie(const c_part & part, const c_note & note, int *
 				}
 				if (current_measure_sequence.forward.used)
 				{
-					current_t += current_measure_sequence.backup.duration;
+					current_t += current_measure_sequence.forward.duration;
 				}
 			}
 		}
@@ -3106,7 +3113,12 @@ void musicxmlcompile::compilePlayedScore()
 				if (current_measure_sequence.backup.used)
 				{
 					current_t -= current_measure_sequence.backup.duration;
-					wxASSERT(current_t >= 0);
+					if (current_t < 0)
+					{
+						current_t = 0;
+						mlog_in("Error current_t<0 measure=%d current_t=%d current_measure_sequence.backup.duration=%d", 
+							current_measure.original_number, current_t, current_measure_sequence.backup.duration);
+					}
 				}
 				if (current_measure_sequence.forward.used)
 				{
@@ -3239,12 +3251,12 @@ void musicxmlcompile::compileExpresseurPart()
 		// add the figure-note per measure
 		for (int n = start_measureNr; n < stop_measureNr; n++)
 		{
-			addNote(currentMeasure, (stopT > 0 ) , 
-				startT, currentMeasure->division_measure, false, tie_back, true, 
-				&firstNote, &nrExpresseurNote, musicxmlevent_from->nb_ornaments, &text , 
-				&staccato, &fermata, &breath_mark, 
-				ternaire , cross , &ituplet);
-			firstNote = false;
+			bool tie_next = (n + 1 < stop_measureNr) || (stopT > 0);
+			addNote(currentMeasure, true,
+				startT, currentMeasure->division_measure, false, tie_back, tie_next,
+				&firstNote, &nrExpresseurNote, musicxmlevent_from->nb_ornaments, &text,
+				&staccato, &fermata, &breath_mark,
+				ternaire, cross, &ituplet);			firstNote = false;
 			currentMeasure_i++;
 			if (currentMeasure_i == part_expresseur->measures.size())
 			{
