@@ -93,6 +93,7 @@ private:
 	bool setPage( int pageNr, bool turnPage, bool redraw);
 	bool drawPage( int pageNr, bool turnPage);
 	void drawAnnotations(wxDC& dc, int pageNr);
+	void fadePages(int middle, int width);
 	wxBitmap scoreBitmap ;
 	int prev_absolute_measure_nr = NULL_INT;
 
