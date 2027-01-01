@@ -67,6 +67,7 @@ private:
 
 	int prevPos = -1;
 	bool prevPlaying = true;
+	bool forceRedraw = false; // set by a click, consumed by setPosition
 
 	int totalMeasures = 0;
 	int totalStaves = 0;
