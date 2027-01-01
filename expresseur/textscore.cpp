@@ -212,6 +212,32 @@ void textscore::noNeedToSave()
 {
 	SetModified(false);
 }
+void textscore::insertOrnament(const wxString &line)
+{
+	// add the line at the end of the section ORNAMENTS. The file is not saved.
+
+	wxArrayString lines = wxSplit(GetValue(), '\n', '\0');
+	int last = musicxmlcompile::getOrnamentLastLine(lines);
+	long pos;
+	wxString s;
+	if (last == wxNOT_FOUND)
+	{
+		pos = GetLastPosition();
+		s.Printf("\n\n%s :\n%s\n", SET_ORNAMENTS, line);
+	}
+	else
+	{
+		pos = XYToPosition(0, last) + GetLineLength(last);
+		s = "\n" + line;
+	}
+	bool editable = IsEditable();
+	SetEditable(true);
+	SetInsertionPoint(pos);
+	WriteText(s);
+	MarkDirty();
+	ShowPosition(GetInsertionPoint());
+	SetEditable(editable);
+}
 void textscore::OnSize(wxSizeEvent& WXUNUSED(event))
 {
 	Refresh();

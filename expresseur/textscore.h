@@ -23,6 +23,7 @@ public:
 	void scanTextPosition();
 	bool needToSave();
 	void noNeedToSave();
+	void insertOrnament(const wxString &line); // add a line in the section ORNAMENTS
 	void zoom(int z);
 	void savePlayback(wxString f);
 

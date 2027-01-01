@@ -86,6 +86,30 @@ public:
 	bool tobedeleted = false;
 };
 
+// class to describe the syntax of the value of an ornament : ornament_name[=value]
+//////////////////////////////////////////////////////////////////////////////////
+enum ornamentValueType
+{
+	ov_none, // no value
+	ov_integer, // integer between min and max
+	ov_choice, // one of the choices
+	ov_grace, // up, inverted, or a list of pitches
+	ov_text, // free text
+	ov_annotation // "text"[,dx,dy]
+};
+class c_ornament_syntax
+{
+public:
+	wxString name;
+	int valueType = ov_none;
+	wxString defaultValue;
+	wxString help;
+	long min = 0;
+	long max = 0;
+	wxArrayString choices;
+	bool checkValue(wxString *value, wxString *error) const; // normalize the value typed by the user. Return false if it is not valid.
+};
+
 // class to have a list of texts to draw over the displayed score
 ////////////////////////////////////////////////////////////////
 class c_annotation
@@ -95,7 +119,7 @@ public:
 	c_annotation(const c_annotation& annotation) = default;
 	wxString text;
 	wxRect rect; // position of the cursor for the note the annotation is attached to
-	int dx = 0; // optional shift in pixels
+	int dx = 0; // optional shift in pixels, for the zoom "normal"
 	int dy = 0;
 };
 
@@ -321,7 +345,9 @@ public:
 	wxString pitchToString(int p);
 	wxString pitchToString(std::vector <int> p);
 	std::vector<std::vector<int>> stringToPitch(wxString s);
-	static std::vector <wxString> getListOrnament();
+	static std::vector <c_ornament_syntax> getListOrnament();
+	static wxString getOrnamentPosition(bool absolute, int absolute_measure_nr, int measure_nr, int repeat, int beat, int t);
+	static int getOrnamentLastLine(const wxArrayString &lines);
 	std::vector <c_annotation> getAnnotations(int pageNr);
 	wxString music_xml_complete_file;
 	wxString music_xml_displayed_file;

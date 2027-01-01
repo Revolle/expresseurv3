@@ -38,6 +38,9 @@
 
 #include "basslua.h"
 
+#include "wx/regex.h"
+#include "wx/tokenzr.h"
+
 #include "mxconf.h"
 #include "musicxml.h"
 #include "musicxmlcompile.h"
@@ -1912,11 +1915,17 @@ void musicxmlcompile::compileCrescendo()
 			if ((crescendo_pending[musicxmlevent.partNr]) && (musicxmlevent.nuance != NULL_INT))
 			{
 				// crescendo pending : applied up this nuance
-				crescendo_pending[musicxmlevent.partNr] = false;
 				int cPartNr = musicxmlevent.partNr;
 				c_musicxmlevent musicxmleventStart = lMusicxmlevents[startMusicxmlevent[cPartNr]];
 				c_musicxmlevent musicxmleventStop = musicxmlevent;
 				int dt = (musicxmleventStop.start_measureNr - musicxmleventStart.start_measureNr)*(musicxmleventStart.division_measure) + (musicxmleventStop.start_t - musicxmleventStart.start_t);
+				if (dt <= 0)
+				{
+					// nuance at the same position as the crescendo : this is the start of the crescendo, which is still pending
+					pVelocity[cPartNr] = musicxmlevent.nuance;
+					continue;
+				}
+				crescendo_pending[cPartNr] = false;
 				int start_velocity = pVelocity[musicxmlevent.partNr];
 				int stop_velocity = musicxmlevent.nuance;
 				for (int i = startMusicxmlevent[cPartNr]; i < nrEvent; i++)
@@ -4000,50 +4009,188 @@ bool musicxmlcompile::getScorePosition(int nrEvent , int *absolute_measure_nr, i
 		return true;
 	return false ;
 }
-std::vector <wxString>  musicxmlcompile::getListOrnament()
+std::vector <c_ornament_syntax> musicxmlcompile::getListOrnament()
 {
-	std::vector <wxString> a;
+	// list of the ornaments the user can add, with the syntax of their value
+
+	std::vector <c_ornament_syntax> a;
 	for (int i = o_dynamic; i < o_flagend; i++)
 	{
-		wxString s = ornamentName[i];
+		c_ornament_syntax o;
+		o.name = ornamentName[i];
+		auto setInteger = [&o](const char *defaultValue, long min, long max, const char *help)
+		{
+			o.valueType = ov_integer;
+			o.defaultValue = defaultValue;
+			o.min = min;
+			o.max = max;
+			o.help = help;
+		};
+		auto setChoice = [&o](const char *choices, const char *help)
+		{
+			// the first choice is the default one
+			o.valueType = ov_choice;
+			o.choices = wxStringTokenize(choices, ",");
+			o.defaultValue = o.choices[0];
+			o.help = help;
+		};
+		auto setText = [&o](int valueType, const char *defaultValue, const char *help)
+		{
+			o.valueType = valueType;
+			o.defaultValue = defaultValue;
+			o.help = help;
+		};
 		switch (i)
 		{
-		case o_dynamic: s = s + "=127 -- (=0 .. =127)"; break;
-		case o_random_delay: s = s + "=50 -- in ms"; break;
-		case o_pedal_bar: s = s + "=64 -- add a pedal on each bar (=0 .. =127)"; break;
-		case o_pedal: s = s + "=64 -- add a pedal (=0 .. =127)"; break;
-		case o_lua: s = s + "=trackvolume 1 80 -- =mainvolume 65 =chord G7 =instrument piano(P1) =tune 415 =bendrange 2 =gm 2 =scale just G =scale arabian ..."; break;
-		case o_text: s = s + "=remark -- text added in Expresseur part"; break;
-		case o_pianissimo: s = s + " -- pianissimo on part(s)"; break;
-		case o_piano:  s = s + " -- pianio on part(s)"; break ;
-		case o_mesopiano: s = s + " -- mesopiano on part(s)";  break ;
-		case o_mesoforte: s = s + " -- mesoforte on part(s)";  break ;
-		case o_forte: s = s + " -- forte on part(s)";  break ;
-		case o_fortissimo: s = s + " -- fortissimo on part(s)";  break ;
-		case o_crescendo: s = s + " -- creschendo between two nuances";  break ;
-		case o_diminuendo: s = s + " -- diminuendo between two nuances";  break ;
-		case o_tenuto: s = s + " -- tenuto up to the next note";  break ;
-		case o_staccato: s = s + "=1/2 -- (=1/2, =3/4, =1/3, =2/3, =display)"; break;
-		case o_accent: s = s + "=20 --  (=-127 .. =127)"; break;
-		case o_grace: s = s + "=up -- (=up, =inverted, list of pitches like =C4/E4,G4)"; break;
-		case o_mordent: s = s + "=normal -- (=normal, =inverted)";  break;
-		case o_turn: s = s + "=normal -- (=normal, =inverted)";  break;
-		case o_btrill: s = s + "=2 -- =nb bemol trills";  break;
-		case o_trill: s = s + " =2 -- =nb trills";  break;
-		case o_arpeggiate: s = s + "=up -- (=up , =down)";  break;
-		case o_transpose: s = s + "=0 -- (=-24 .. =24 half-tone)"; break;
-		case o_delay: s = s + "=100 -- in ms"; break;
-		case o_annotation: s = s + "=\"my text\" -- text over the score, without Lilypond. Optional shift in pixels : =\"my text\",10,-20"; break;
-		case o_before:  s.Empty() ;break ;
-		case o_after:  s.Empty() ;break ;
-		case o_flagend : s.Empty() ;break ;
+		case o_dynamic: setInteger("127", 0, 127, "influence of the dynamic"); break;
+		case o_random_delay: setInteger("50", 0, 10000, "random delay, in ms"); break;
+		case o_pedal_bar: setInteger("64", 0, 127, "add a pedal on each bar"); break;
+		case o_pedal: setInteger("64", 0, 127, "add a pedal"); break;
+		case o_lua: setText(ov_text, "trackvolume 1 80", "trackvolume 1 80, mainvolume 65, chord G7, instrument piano(P1), tune 415, bendrange 2, gm 2, scale just G, scale arabian ..."); break;
+		case o_text: setText(ov_text, "remark", "text added in Expresseur part"); break;
+		case o_pianissimo: o.help = "pianissimo on part(s)"; break;
+		case o_piano: o.help = "piano on part(s)"; break;
+		case o_mesopiano: o.help = "mesopiano on part(s)"; break;
+		case o_mesoforte: o.help = "mesoforte on part(s)"; break;
+		case o_forte: o.help = "forte on part(s)"; break;
+		case o_fortissimo: o.help = "fortissimo on part(s)"; break;
+		case o_crescendo: o.help = "crescendo between two nuances"; break;
+		case o_diminuendo: o.help = "diminuendo between two nuances"; break;
+		case o_tenuto: o.help = "tenuto up to the next note"; break;
+		case o_staccato: setChoice("1/2,3/4,1/3,2/3,display", "duration of the note (display : sign only, the duration is unchanged)"); break;
+		case o_breath_mark: o.help = "breath mark"; break;
+		case o_fermata: o.help = "fermata"; break;
+		case o_accent: setInteger("20", -127, 127, "accent of the note"); break;
+		case o_grace: setText(ov_grace, "up", "up, inverted, or a list of pitches like C4/E4,G4 (chord C4+E4, and then G4)"); break;
+		case o_mordent: setChoice("normal,inverted", "mordent"); break;
+		case o_turn: setChoice("normal,inverted", "turn"); break;
+		case o_btrill: setInteger("2", 2, 64, "trill which starts on the upper note : number of notes"); break;
+		case o_trill: setInteger("2", 2, 64, "trill : number of notes"); break;
+		case o_arpeggiate: setChoice("up,down", "arpeggio"); break;
+		case o_transpose: setInteger("0", -24, 24, "transposition, in half-tones"); break;
+		case o_delay: setInteger("100", 0, 10000, "delay, in ms"); break;
+		case o_annotation: setText(ov_annotation, "", "text over the score, without Lilypond.\nOptional shift in pixels, at normal zoom : \"my text\",10,-20"); break;
+		case o_before:
+		case o_after:
+			continue; // not proposed to the user
 		default:
 			break;
 		}
-		if ( ! s.empty() )
-			a.push_back(s);
+		a.push_back(o);
 	}
 	return a;
+}
+bool c_ornament_syntax::checkValue(wxString *value, wxString *error) const
+{
+	// check the value typed by the user, and normalize it for the text file
+
+	value->Trim(true).Trim(false);
+	if (valueType == ov_none)
+	{
+		value->Empty();
+		return true;
+	}
+	if (value->empty())
+	{
+		*error = "A value is expected";
+		return false;
+	}
+	if (value->Contains(COMMENT_EXPRESSEUR))
+	{
+		// the end of the line would be lost when the text file is read
+		error->Printf("\"%s\" is not allowed : it starts a comment", COMMENT_EXPRESSEUR);
+		return false;
+	}
+	switch (valueType)
+	{
+	case ov_integer:
+	{
+		long l;
+		if ((!value->ToLong(&l)) || (l < min) || (l > max))
+		{
+			error->Printf("An integer between %ld and %ld is expected", min, max);
+			return false;
+		}
+		value->Printf("%ld", l);
+		break;
+	}
+	case ov_choice:
+		if (choices.Index(*value) == wxNOT_FOUND)
+		{
+			*error = "Unknown value";
+			return false;
+		}
+		break;
+	case ov_grace:
+	{
+		if (value->IsSameAs("up", false) || value->IsSameAs("inverted", false))
+		{
+			value->MakeLower();
+			break;
+		}
+		wxRegEx pitches("^[A-G](##?|bb?)?[0-9]([/,][A-G](##?|bb?)?[0-9])*$");
+		value->Replace(" ", "");
+		if (!pitches.Matches(*value))
+		{
+			*error = "up, inverted, or pitches like C4/E4,G4 are expected";
+			return false;
+		}
+		break;
+	}
+	case ov_annotation:
+	{
+		// simple text, or already the full syntax "text"[,dx[,dy]]
+		wxRegEx full("^\".+\" *(, *-?[0-9]+ *(, *-?[0-9]+)?)?$");
+		if (!full.Matches(*value))
+			*value = "\"" + *value + "\"";
+		break;
+	}
+	default:
+		break;
+	}
+	return true;
+}
+wxString musicxmlcompile::getOrnamentPosition(bool absolute, int absolute_measure_nr, int measure_nr, int repeat, int beat, int t)
+{
+	// position of an ornament, as read by readMarkLine : [!]measureNr[.beat[.time]][*repeat]
+	// parameters are the ones returned by getScorePosition
+
+	wxString s;
+	if (absolute)
+		s.Printf("!%d.%d", absolute_measure_nr, beat + 1);
+	else
+		s.Printf("%d.%d", measure_nr, beat + 1);
+	if (t >= 12)
+		s << "." << (t / 12); // 1/12 : to write the original division
+	if ((!absolute) && (repeat > 0))
+		s << "*" << (repeat + 1);
+	return s;
+}
+int musicxmlcompile::getOrnamentLastLine(const wxArrayString &lines)
+{
+	// return the last line used in the section ORNAMENTS of the text file, wxNOT_FOUND if there is no section.
+	// If there are many sections, only the last one is used by readMarks.
+
+	const char *sections[] = { SET_MUSICXML_FILE, SET_TITLE, SET_PLAY_MARKS, SET_MARKS, SET_PARTS, SET_PLAYBACK };
+	int last = wxNOT_FOUND;
+	bool inOrnaments = false;
+	for (size_t i = 0; i < lines.size(); i++)
+	{
+		wxString s = lines[i].Upper().Trim();
+		if (s.StartsWith(SET_ORNAMENTS))
+			inOrnaments = true;
+		else
+		{
+			for (auto & section : sections)
+			{
+				if (s.StartsWith(section))
+					inOrnaments = false;
+			}
+		}
+		if (inOrnaments && (!s.empty()))
+			last = i;
+	}
+	return last;
 }
 std::vector <c_annotation> musicxmlcompile::getAnnotations(int pageNr)
 {
