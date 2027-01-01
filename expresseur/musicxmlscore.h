@@ -93,6 +93,8 @@ private:
 	bool setPage( int pageNr, bool turnPage, bool redraw);
 	bool drawPage( int pageNr, bool turnPage);
 	void drawAnnotations(wxDC& dc, int pageNr);
+	double staffSize = 35.0; // height of a staff, in pixels, for the current zoom
+	double staffSizeNormal = 35.0; // height of a staff, in pixels, for the zoom "normal"
 	void fadePages(int middle, int width);
 	wxBitmap scoreBitmap ;
 	int prev_absolute_measure_nr = NULL_INT;

@@ -128,8 +128,8 @@ enum
 	ID_MAIN_LIST_UP,
 	ID_MAIN_LIST_DOWN,
 
-	ID_MAIN_ORNAMENT_ADD_ABSOLUTE, 
-	ID_MAIN_ORNAMENT_ADD_RELATIVE,
+	ID_MAIN_ORNAMENT_ADD,
+	ID_MAIN_ANNOTATION_ADD,
 	ID_MAIN_UNZOOM_3,
 	ID_MAIN_UNZOOM_2,
 	ID_MAIN_UNZOOM_1,
@@ -227,8 +227,8 @@ EVT_MENU(ID_MAIN_RECORD_IMPRO, Expresseur::OnRecordImpro)
 EVT_MENU(ID_MAIN_SAVE_IMPRO, Expresseur::OnSaveImpro)
 EVT_MENU(ID_MAIN_PLAYVIEW, Expresseur::OnPlayview)
 EVT_MENU_RANGE(ID_MAIN_UNZOOM_3, ID_MAIN_ZOOM_3, Expresseur::OnZoom)
-EVT_MENU(ID_MAIN_ORNAMENT_ADD_RELATIVE, Expresseur::OnOrnamentAddRelative)
-EVT_MENU(ID_MAIN_ORNAMENT_ADD_ABSOLUTE, Expresseur::OnOrnamentAddAbsolute)
+EVT_MENU(ID_MAIN_ORNAMENT_ADD, Expresseur::OnOrnamentAdd)
+EVT_MENU(ID_MAIN_ANNOTATION_ADD, Expresseur::OnAnnotationAdd)
 
 EVT_MENU(wxID_EDIT, Expresseur::OnEdit)
 EVT_MENU(ID_MAIN_LOCAL_OFF, Expresseur::OnLocaloff)
@@ -416,8 +416,8 @@ Expresseur::Expresseur(wxFrame* parent,wxWindowID id,const wxString& title,const
 	editMenu->Append(ID_MAIN_GOTO, _("Goto measure...\tCTRL+G"), "Goto a measure in the score");
 	editMenu->Append(ID_MAIN_PREVIOUS_PAGE, _("Previous page\tSHIFT+CTRL+UP"), "Goto previous page of the score");
 	editMenu->Append(ID_MAIN_NEXT_PAGE, _("Next Page\tSHIFT+CTRL+DOWN"), "Goto next page of the score");
-	editMenu->Append(ID_MAIN_ORNAMENT_ADD_ABSOLUTE, _("Add Ornament absolute...\tSHIFT+CTRL+A"), _("Add an ornament in the score, at the expresseur position"));
-	editMenu->Append(ID_MAIN_ORNAMENT_ADD_RELATIVE, _("Add Ornament relative...\tSHIFT+CTRL+R"), _("Add an ornament in the score, at the score position"));
+	editMenu->Append(ID_MAIN_ORNAMENT_ADD, _("Add Ornament...\tSHIFT+CTRL+A"), _("Add an ornament in the score, at the current position"));
+	editMenu->Append(ID_MAIN_ANNOTATION_ADD, _("Add Annotation...\tSHIFT+CTRL+T"), _("Add a text over the score, at the current position"));
 	editMenu->AppendSeparator();
 
 	zoomMenu = new wxMenu;
@@ -1552,54 +1552,119 @@ void Expresseur::OnSaveImpro(wxCommandEvent& WXUNUSED(event))
 		return;
 	basslua_call(moduleChord, "logRecord", "");
 }
-void Expresseur::OnOrnamentAddAbsolute(wxCommandEvent& WXUNUSED(event))
+void Expresseur::OnOrnamentAdd(wxCommandEvent& WXUNUSED(event))
 {
-	ornamentAdd(true);
+	ornamentAdd();
 }
-void Expresseur::OnOrnamentAddRelative(wxCommandEvent& WXUNUSED(event))
+void Expresseur::OnAnnotationAdd(wxCommandEvent& WXUNUSED(event))
 {
-	ornamentAdd(false);
+	ornamentAdd("annotation");
 }
-void Expresseur::ornamentAdd(bool absolute)
+bool Expresseur::ornamentAskValue(const c_ornament_syntax &ornament, const wxString &relativePosition, const wxString &absolutePosition, wxString *value, bool *absolute)
 {
+	// ask the value of the ornament, according to its syntax, and the kind of position.
+	// Return false if the user cancels.
+
+	wxString title = "Add " + ornament.name;
+	wxDialog mdialog(this, wxID_ANY, title);
+	wxBoxSizer *topSizer = new wxBoxSizer(wxVERTICAL);
+
+	wxString message = ornament.help;
+	if (ornament.valueType == ov_integer)
+		message << wxString::Format(" (%ld .. %ld)", ornament.min, ornament.max);
+	wxStaticText *text = new wxStaticText(&mdialog, wxID_ANY, message);
+	text->Wrap(450);
+	topSizer->Add(text, wxSizerFlags().Border(wxALL, 10));
+
+	wxTextCtrl *textValue = NULL;
+	wxChoice *choiceValue = NULL;
+	if (ornament.valueType == ov_choice)
+	{
+		choiceValue = new wxChoice(&mdialog, wxID_ANY, wxDefaultPosition, wxDefaultSize, ornament.choices);
+		choiceValue->SetStringSelection(ornament.defaultValue);
+		topSizer->Add(choiceValue, wxSizerFlags().Expand().Border(wxLEFT | wxRIGHT | wxBOTTOM, 10));
+	}
+	else if (ornament.valueType != ov_none)
+	{
+		textValue = new wxTextCtrl(&mdialog, wxID_ANY, ornament.defaultValue, wxDefaultPosition, wxSize(350, -1));
+		topSizer->Add(textValue, wxSizerFlags().Expand().Border(wxLEFT | wxRIGHT | wxBOTTOM, 10));
+	}
+
+	wxCheckBox *checkAbsolute = new wxCheckBox(&mdialog, wxID_ANY,
+		"Absolute position : " + absolutePosition + "  (else relative : " + relativePosition + ")");
+	checkAbsolute->SetToolTip("Absolute : only this measure of the played score, repeats included. Relative : measure number of the original score.");
+	topSizer->Add(checkAbsolute, wxSizerFlags().Border(wxLEFT | wxRIGHT | wxBOTTOM, 10));
+	topSizer->Add(mdialog.CreateButtonSizer(wxOK | wxCANCEL), wxSizerFlags().Expand().Border(wxALL, 10));
+	mdialog.SetSizerAndFit(topSizer);
+	mdialog.CentreOnParent();
+
+	while (true)
+	{
+		if (textValue)
+		{
+			textValue->SetFocus();
+			textValue->SelectAll();
+		}
+		if (mdialog.ShowModal() != wxID_OK)
+			return false;
+		*absolute = checkAbsolute->GetValue();
+		value->Empty();
+		if (textValue)
+			*value = textValue->GetValue();
+		if (choiceValue)
+			*value = choiceValue->GetStringSelection();
+		wxString error;
+		if (ornament.checkValue(value, &error))
+			return true;
+		wxMessageBox(error, title, wxOK | wxICON_ERROR, this);
+	}
+}
+void Expresseur::ornamentAdd(const wxString &name)
+{
+	// add an ornament in the section ORNAMENTS of the text, at the current position of the score.
+	// Without name, the user selects the ornament in the list.
+
 	if (mode != modeScore)
 		return;
 	int absolute_measure_nr, measure_nr, repeatNr , beat, t;
 	bool ret = ((musicxmlscore *)(mViewerscore))->getScorePosition(&absolute_measure_nr, &measure_nr, &repeatNr , &beat, &t);
 	if (ret)
+	{
+		wxMessageBox("Select first a position in the score", "Add ornament", wxOK | wxICON_INFORMATION, this);
 		return;
-	std::vector<wxString> list_ornament = musicxmlcompile::getListOrnament();
-	editMode = true;
-	wxString ornament = wxGetSingleChoice("Select ornament", "Add ornament", list_ornament, this);
-	editMode = false;
-	if (ornament.IsEmpty())
+	}
+
+	std::vector<c_ornament_syntax> list_ornament = musicxmlcompile::getListOrnament();
+	wxArrayString labels;
+	int nr = wxNOT_FOUND;
+	for (size_t i = 0; i < list_ornament.size(); i++)
+	{
+		wxString help = list_ornament[i].help;
+		help.Replace("\n", " ");
+		labels.Add(list_ornament[i].name + " -- " + help);
+		if (list_ornament[i].name == name)
+			nr = i;
+	}
+
+	bool prevEditMode = editMode;
+	editMode = true; // keystrokes are for the dialogs, not for the shortcuts
+	wxString relativePosition = musicxmlcompile::getOrnamentPosition(false, absolute_measure_nr, measure_nr, repeatNr, beat, t);
+	wxString absolutePosition = musicxmlcompile::getOrnamentPosition(true, absolute_measure_nr, measure_nr, repeatNr, beat, t);
+	wxString value;
+	bool absolute = false;
+	if (name.IsEmpty())
+		nr = wxGetSingleChoiceIndex("Select ornament", "Add ornament", labels, this);
+	bool ok = (nr != wxNOT_FOUND) && ornamentAskValue(list_ornament[nr], relativePosition, absolutePosition, &value, &absolute);
+	editMode = prevEditMode;
+	if (!ok)
 		return;
-	wxString line;
-	wxString measure;
-	wxString repeat;
-	wxString ti;
-	if (absolute)
-		measure.Printf("!%d", absolute_measure_nr);
-	else
-	{
-		if ( repeatNr == 0 )
-			measure.Printf("%d", measure_nr);
-		else
-			measure.Printf("%d*%d", measure_nr , repeatNr + 1);
-	}
-	if (t > 0)
-		ti.Printf(".%d", t);
-	line.Printf("%s.%d%s%s:%s", measure, beat + 1, ti, repeat, ornament);
-	if (wxTheClipboard->Open())
-	{
-		wxTheClipboard->SetData(new wxTextDataObject(line));
-		wxTheClipboard->Close();
-		wxMessageBox("You can 'paste' the line in the Score Description", "Add ornament");
-	}
-	else
-	{
-		wxMessageBox("Error clipboard ...");
-	}
+
+	wxString line = absolute ? absolutePosition : relativePosition;
+	line << ":" << list_ornament[nr].name;
+	if (!value.IsEmpty())
+		line << "=" << value;
+	mTextscore->insertOrnament(line);
+	SetStatusText("Added in " SET_ORNAMENTS " : " + line + "   (save to apply)", 0);
 }
 void Expresseur::OnEdit(wxCommandEvent& WXUNUSED(event))
 {
@@ -2238,8 +2303,8 @@ bool Expresseur::settingReset(bool all)
 	editMenu->Enable(ID_MAIN_GOTO, mode == modeScore);
 	editMenu->Enable(ID_MAIN_PREVIOUS_PAGE, mode == modeScore);
 	editMenu->Enable(ID_MAIN_NEXT_PAGE, mode == modeScore);
-	editMenu->Enable(ID_MAIN_ORNAMENT_ADD_RELATIVE , mode == modeScore);
-	editMenu->Enable(ID_MAIN_ORNAMENT_ADD_ABSOLUTE , mode == modeScore);
+	editMenu->Enable(ID_MAIN_ORNAMENT_ADD , mode == modeScore);
+	editMenu->Enable(ID_MAIN_ANNOTATION_ADD , mode == modeScore);
 	editMenu->Check(ID_MAIN_RECORD_PLAYBACK,false);
 	editMenu->Check(ID_MAIN_PLAYBACK,false);
 

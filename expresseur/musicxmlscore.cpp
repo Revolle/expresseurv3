@@ -488,15 +488,18 @@ void musicxmlscore::drawAnnotations(wxDC& dc, int pageNr)
 	std::vector <c_annotation> annotations = xmlCompile->getAnnotations(pageNr);
 	if (annotations.empty())
 		return;
-	int height = wxMax(14, sizePage.GetHeight() / 35);
+	// the size of the text follows the size of the score
+	int height = wxMax(8, wxRound(0.6 * staffSize));
+	// the shift dx,dy is given for the zoom "normal" : it follows the size of the score
+	double zoom = staffSize / staffSizeNormal;
 	wxDCFontChanger font(dc, wxFont(wxFontInfo(wxSize(0, height)).Family(wxFONTFAMILY_SWISS).Bold()));
 	wxDCTextColourChanger colour(dc, *wxBLUE);
 	for (auto & annotation : annotations)
 	{
 		wxSize sizeText = dc.GetTextExtent(annotation.text);
-		// the cursor is under the note : go up over the head and the stem of the note
-		int x = annotation.rect.x + annotation.dx;
-		int y = annotation.rect.y - 10 * annotation.rect.height - sizeText.GetHeight() + annotation.dy;
+		// the cursor is under the note : go up over the head and the stem of the note ( 5 staff-spaces )
+		int x = annotation.rect.x + wxRound(annotation.dx * zoom);
+		int y = annotation.rect.y - wxRound(5.0 * staffSize / 4.0) - sizeText.GetHeight() + wxRound(annotation.dy * zoom);
 		// keep the text inside the page
 		x = wxMax(0, wxMin(x, sizePage.GetWidth() - sizeText.GetWidth()));
 		y = wxMax(0, wxMin(y, sizePage.GetHeight() - sizeText.GetHeight()));
@@ -1109,6 +1112,15 @@ bool musicxmlscore::newLayout(wxSize sizeClient)
 			}
 			if (str.StartsWith("#(set-global-staff-size"))
 			{
+				// 1 point == 1 pixel, due to the resolution 72 dpi
+				double size;
+				if (str.AfterFirst(' ').BeforeFirst(')').ToCDouble(&size) && (size > 0.0))
+				{
+					if (nrzoom == mzoom)
+						staffSize = size;
+					if (nrzoom == 0)
+						staffSizeNormal = size;
+				}
 				if (nrzoom == mzoom)
 					fout.AddLine(str);
 				nrzoom++;

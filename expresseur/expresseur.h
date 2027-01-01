@@ -43,8 +43,8 @@ public:
 	void OnPlayview(wxCommandEvent& WXUNUSED(event));
 	void OnPlayviewAll(wxCommandEvent& WXUNUSED(event));
 	void selectPlayview(wxString s);
-	void OnOrnamentAddAbsolute(wxCommandEvent& WXUNUSED(event));
-	void OnOrnamentAddRelative(wxCommandEvent& WXUNUSED(event));
+	void OnOrnamentAdd(wxCommandEvent& WXUNUSED(event));
+	void OnAnnotationAdd(wxCommandEvent& WXUNUSED(event));
 	void OnPreviousPage(wxCommandEvent& WXUNUSED(event));
 	void OnNextPage(wxCommandEvent& WXUNUSED(event));
 
@@ -186,7 +186,8 @@ private:
 	void getLuaAction(bool all, wxMenu *newActionMenu);
 	void getShortcutAction(wxMenu *newActionMenu);
 	void SetMenuAction(bool all);
-	void ornamentAdd(bool absolute);
+	void ornamentAdd(const wxString &name = wxEmptyString);
+	bool ornamentAskValue(const c_ornament_syntax &ornament, const wxString &relativePosition, const wxString &absolutePosition, wxString *value, bool *absolute);
 
 	void Open(wxString s);
 	void wizard(bool audio_only = false, bool midi_only = false , bool dmx_only = false);
