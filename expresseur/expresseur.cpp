@@ -3317,7 +3317,13 @@ int Expresseur::setAudioDefault()
 void Expresseur::checkUpdate()
 {
 	// Create the request object
-	wxWebRequest request = wxWebSession::GetDefault().CreateRequest(this,"https://www.expresseur.com/version.txt");
+	// one file per platform : the versions for Windows and Mac are not published at the same time
+#ifdef RUN_MAC
+	wxString url = "https://www.expresseur.com/version_mac.txt";
+#else
+	wxString url = "https://www.expresseur.com/version.txt";
+#endif
+	wxWebRequest request = wxWebSession::GetDefault().CreateRequest(this, url);
 	request.SetStorage(wxWebRequest::Storage_Memory);
 	if (!request.IsOk()) 
 		return;
