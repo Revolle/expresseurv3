@@ -79,6 +79,7 @@ enum ornamentType
 	o_delay,
 	o_before,
 	o_after,
+	o_annotation, // text drawn over the displayed score, unknown from Lilypond
 	o_flagend
 };
 char const *ornamentName[] =
@@ -113,6 +114,7 @@ char const *ornamentName[] =
 	"delay",
 	"before",
 	"after",
+	"annotation",
 	"flagend"
 };
 
@@ -4031,6 +4033,7 @@ std::vector <wxString>  musicxmlcompile::getListOrnament()
 		case o_arpeggiate: s = s + "=up -- (=up , =down)";  break;
 		case o_transpose: s = s + "=0 -- (=-24 .. =24 half-tone)"; break;
 		case o_delay: s = s + "=100 -- in ms"; break;
+		case o_annotation: s = s + "=\"my text\" -- text over the score, without Lilypond. Optional shift in pixels : =\"my text\",10,-20"; break;
 		case o_before:  s.Empty() ;break ;
 		case o_after:  s.Empty() ;break ;
 		case o_flagend : s.Empty() ;break ;
@@ -4041,6 +4044,94 @@ std::vector <wxString>  musicxmlcompile::getListOrnament()
 			a.push_back(s);
 	}
 	return a;
+}
+std::vector <c_annotation> musicxmlcompile::getAnnotations(int pageNr)
+{
+	// return the annotations to draw over the page pageNr
+	// ornament : position:annotation="text"[,dx,dy]
+	// An annotation is not in the compiled score : the pages in cache are still valid when it changes
+
+	std::vector <c_annotation> annotations;
+	if (!isOk(true))
+		return annotations;
+	for (auto & ornament : lOrnaments)
+	{
+		if (ornament.type != o_annotation)
+			continue;
+
+		// extract the text, and the optional shift
+		c_annotation annotation;
+		wxString value = ornament.value;
+		value.Trim(true).Trim(false);
+		annotation.text = value;
+		if (value.StartsWith("\""))
+		{
+			wxString shift;
+			annotation.text = value.Mid(1);
+			if (annotation.text.Contains("\""))
+			{
+				shift = annotation.text.AfterLast('"');
+				annotation.text = annotation.text.BeforeLast('"');
+			}
+			wxStringTokenizer tokenizer(shift, ", ", wxTOKEN_STRTOK);
+			long l;
+			if (tokenizer.HasMoreTokens() && tokenizer.GetNextToken().ToLong(&l))
+				annotation.dx = l;
+			if (tokenizer.HasMoreTokens() && tokenizer.GetNextToken().ToLong(&l))
+				annotation.dy = l;
+		}
+		if (annotation.text.empty())
+			continue;
+
+		int measureNumber = ornament.measureNumber;
+		if ((!ornament.absolute_measureNr) && (ornament.mark_prefix >= 0) && (ornament.mark_prefix < (int)(lMeasureMarks.size())))
+			measureNumber += lMeasureMarks[ornament.mark_prefix].number - 1;
+
+		// a measure can be played many times : one annotation for each
+		for (auto & measure : compiled_score->parts[0].measures)
+		{
+			if ((ornament.absolute_measureNr ? measure.number : measure.original_number) != measureNumber)
+				continue;
+			if ((ornament.repeat >= 0) && (measure.repeat != ornament.repeat))
+				continue;
+
+			// look for the best event with a graphical position :
+			// the last one before the position in the measure, else the next one in the measure,
+			// else the last one before the measure, else the first one after
+			c_musicxmlevent *in_measure = NULL;
+			c_musicxmlevent *before_measure = NULL;
+			c_musicxmlevent *after_measure = NULL;
+			for (auto & m : lMusicxmlevents)
+			{
+				if ((m.pageNr < 0) || m.rect.IsEmpty())
+					continue;
+				if (m.start_measureNr < measure.number)
+				{
+					before_measure = &m;
+					continue;
+				}
+				if (m.start_measureNr > measure.number)
+				{
+					after_measure = &m;
+					break;
+				}
+				int beat = (ornament.beat > 0) ? (ornament.beat - 1) : 0;
+				int t = beat * m.division_beat + ornament.tInBeat;
+				if ((in_measure == NULL) || (m.start_t <= t))
+					in_measure = &m;
+			}
+			c_musicxmlevent *found = in_measure;
+			if (found == NULL)
+				found = before_measure;
+			if (found == NULL)
+				found = after_measure;
+			if ((found == NULL) || (found->pageNr != pageNr))
+				continue;
+			annotation.rect = found->rect;
+			annotations.push_back(annotation);
+		}
+	}
+	return annotations;
 }
 int musicxmlcompile::pointToEventNr(int pageNr , wxPoint p)
 {

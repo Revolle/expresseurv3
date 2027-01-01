@@ -86,6 +86,19 @@ public:
 	bool tobedeleted = false;
 };
 
+// class to have a list of texts to draw over the displayed score
+////////////////////////////////////////////////////////////////
+class c_annotation
+{
+public:
+	c_annotation() = default;
+	c_annotation(const c_annotation& annotation) = default;
+	wxString text;
+	wxRect rect; // position of the cursor for the note the annotation is attached to
+	int dx = 0; // optional shift in pixels
+	int dy = 0;
+};
+
 // class to have a sorted list of musicXml events
 /////////////////////////////////////////////////
 class c_musicxmlevent
@@ -309,6 +322,7 @@ public:
 	wxString pitchToString(std::vector <int> p);
 	std::vector<std::vector<int>> stringToPitch(wxString s);
 	static std::vector <wxString> getListOrnament();
+	std::vector <c_annotation> getAnnotations(int pageNr);
 	wxString music_xml_complete_file;
 	wxString music_xml_displayed_file;
 	c_score_partwise *compiled_score = NULL; // score compiled, refer to score, measureList, partidToPlay, partidToPlay
