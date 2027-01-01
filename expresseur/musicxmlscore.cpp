@@ -482,6 +482,27 @@ bool musicxmlscore::getScorePosition(int *absolute_measure_nr, int *measure_nr, 
 		return xmlCompile->getScorePosition(currentPos , absolute_measure_nr, measure_nr, repeat , beat, t, &uid );
 	return true;
 }
+void musicxmlscore::drawAnnotations(wxDC& dc, int pageNr)
+{
+	// draw the texts of the ornaments "annotation" over the page, above the Expresseur staff
+	std::vector <c_annotation> annotations = xmlCompile->getAnnotations(pageNr);
+	if (annotations.empty())
+		return;
+	int height = wxMax(14, sizePage.GetHeight() / 35);
+	wxDCFontChanger font(dc, wxFont(wxFontInfo(wxSize(0, height)).Family(wxFONTFAMILY_SWISS).Bold()));
+	wxDCTextColourChanger colour(dc, *wxBLUE);
+	for (auto & annotation : annotations)
+	{
+		wxSize sizeText = dc.GetTextExtent(annotation.text);
+		// the cursor is under the note : go up over the head and the stem of the note
+		int x = annotation.rect.x + annotation.dx;
+		int y = annotation.rect.y - 10 * annotation.rect.height - sizeText.GetHeight() + annotation.dy;
+		// keep the text inside the page
+		x = wxMax(0, wxMin(x, sizePage.GetWidth() - sizeText.GetWidth()));
+		y = wxMax(0, wxMin(y, sizePage.GetHeight() - sizeText.GetHeight()));
+		dc.DrawText(annotation.text, x, y);
+	}
+}
 bool musicxmlscore::drawPage(int pageNr, bool turnPage)
 {
 	if (( pageNr < 0 ) || (pageNr >= totalPages))
@@ -518,6 +539,7 @@ bool musicxmlscore::drawPage(int pageNr, bool turnPage)
 			memDC.SetBackground(this->GetBackgroundColour());
 			memDC.Clear();
 			memDC.DrawBitmap(fnbitmap, 0, 0);
+			drawAnnotations(memDC, pageNr);
 			if ( currentPageNr != pageNr )
 			{
 				RefreshRect(halfPageRight);
@@ -539,6 +561,7 @@ bool musicxmlscore::drawPage(int pageNr, bool turnPage)
 				memDC.SetBackground(this->GetBackgroundColour());
 				memDC.Clear();
 				memDC.DrawBitmap(fnturnbitmap, 0, 0);
+				drawAnnotations(memDC, pageNr + 1);
 				currentPageNrPartial = pageNr + 1;
 				RefreshRect(halfPageLeft);
 				// separation line between the two pages
@@ -561,6 +584,7 @@ bool musicxmlscore::drawPage(int pageNr, bool turnPage)
 			memDC.SetBackground(this->GetBackgroundColour());
 			memDC.Clear();
 			memDC.DrawBitmap(fnbitmap, 0, 0);
+			drawAnnotations(memDC, pageNr);
 			if (totalPages > 0)
 			{
 				// write the page indexes on the bottom
