@@ -715,7 +715,9 @@ void musicxmlscore::setPosition(int pos, bool playing)
 	// onIdle : set the current pos
 	if ((pos != prevPos) || (playing != prevPlaying))
 	{
-		setCursor(pos, playing, false);
+		// after a click of the user, force the redraw of the page
+		setCursor(pos, playing, forceRedraw);
+		forceRedraw = false;
 		prevPos = pos;
 		prevPlaying = playing;
 		RefreshRect(prevRectPos);
@@ -791,6 +793,7 @@ void musicxmlscore::OnLeftDown(wxMouseEvent& event)
 			return;
 		prevPos = -1;
 		prevPlaying = true;
+		forceRedraw = true;
 		//currentPageNr = nrPage;	
 		basslua_call(moduleScore, functionScoreGotoNrEvent, "i", nrEvent + 1);
 		return;
@@ -803,7 +806,8 @@ void musicxmlscore::OnLeftDown(wxMouseEvent& event)
 	if (nrEvent == -1)
 		return;
 	prevPos = -1;
-	prevPlaying = -1;
+	prevPlaying = true;
+	forceRedraw = true;
 	basslua_call(moduleScore, functionScoreGotoNrEvent, "i", nrEvent + 1 );
 }
 void musicxmlscore::gotoPosition(wxString gotovalue)
