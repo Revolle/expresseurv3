@@ -503,6 +503,33 @@ void musicxmlscore::drawAnnotations(wxDC& dc, int pageNr)
 		dc.DrawText(annotation.text, x, y);
 	}
 }
+void musicxmlscore::fadePages(int middle, int width)
+{
+	// fade scoreBitmap to the background colour, on "width" pixels at each side of the column "middle"
+	// scoreBitmap must not be selected in a DC
+	wxRect band(middle - width, 0, 2 * width, scoreBitmap.GetHeight());
+	band.Intersect(wxRect(0, 0, scoreBitmap.GetWidth(), scoreBitmap.GetHeight()));
+	if ((width <= 0) || band.IsEmpty())
+		return;
+	wxImage image = scoreBitmap.GetSubBitmap(band).ConvertToImage();
+	if (!image.IsOk())
+		return;
+	wxColour background = this->GetBackgroundColour();
+	int rgb[3] = { background.Red(), background.Green(), background.Blue() };
+	unsigned char *pixel = image.GetData();
+	for (int y = 0; y < image.GetHeight(); y++)
+	{
+		for (int x = 0; x < image.GetWidth(); x++)
+		{
+			// 0 : background in the middle , width : page unchanged at the borders of the band
+			int distance = wxMin(width, abs(band.x + x - middle));
+			for (int c = 0; c < 3; c++, pixel++)
+				*pixel = (unsigned char)(rgb[c] + ((*pixel - rgb[c]) * distance) / width);
+		}
+	}
+	wxMemoryDC dc(scoreBitmap);
+	dc.DrawBitmap(wxBitmap(image), band.x, band.y);
+}
 bool musicxmlscore::drawPage(int pageNr, bool turnPage)
 {
 	if (( pageNr < 0 ) || (pageNr >= totalPages))
@@ -527,54 +554,32 @@ bool musicxmlscore::drawPage(int pageNr, bool turnPage)
 
 	if (turnPage)
 	{
-		{
-			// half page on right
-			wxRect halfPageRight;
-			halfPageRight.x = sizePage.GetWidth() / 2 + sizePage.GetWidth() / WIDTH_SEPARATOR_PAGE;
-			halfPageRight.y = 0;
-			halfPageRight.width = sizePage.GetWidth() / 2 - sizePage.GetWidth() / WIDTH_SEPARATOR_PAGE;
-			halfPageRight.height = sizePage.GetHeight();
+		// current page, on the whole bitmap
+		memDC.SetBackground(this->GetBackgroundColour());
+		memDC.Clear();
+		memDC.DrawBitmap(fnbitmap, 0, 0);
+		drawAnnotations(memDC, pageNr);
 
-			wxDCClipper clipTurnPageRight(memDC, halfPageRight);
-			memDC.SetBackground(this->GetBackgroundColour());
-			memDC.Clear();
-			memDC.DrawBitmap(fnbitmap, 0, 0);
-			drawAnnotations(memDC, pageNr);
-			if ( currentPageNr != pageNr )
-			{
-				RefreshRect(halfPageRight);
-			}
-		}
-		if (turnPage != currentTurnPage )
+		// anticipate the next page on the left half
+		int middle = sizePage.GetWidth() / 2;
+		wxString fnturn;
+		if ((pageNr + 1) < totalPages)
+			fnturn = getNamePage(pageNr + 1);
+		if (!fnturn.IsEmpty())
 		{
-			// anticipate half of the next page
-			wxRect halfPageLeft;
-			halfPageLeft.x = 0;
-			halfPageLeft.y = 0;
-			halfPageLeft.width = sizePage.GetWidth() / 2;
-			halfPageLeft.height = sizePage.GetHeight();
-			wxDCClipper clipTurnPageLeft(memDC, halfPageLeft);
-			wxString fnturn = getNamePage(pageNr + 1);
-			if (!fnturn.IsEmpty())
+			wxBitmap fnturnbitmap(fnturn, wxBITMAP_TYPE_PNG);
 			{
-				wxBitmap fnturnbitmap(fnturn, wxBITMAP_TYPE_PNG);
-				memDC.SetBackground(this->GetBackgroundColour());
+				wxDCClipper clipTurnPageLeft(memDC, wxRect(0, 0, middle, sizePage.GetHeight()));
 				memDC.Clear();
 				memDC.DrawBitmap(fnturnbitmap, 0, 0);
 				drawAnnotations(memDC, pageNr + 1);
-				currentPageNrPartial = pageNr + 1;
-				RefreshRect(halfPageLeft);
-				// separation line between the two pages
-				wxRect sepPage;
-				sepPage.x = sizePage.GetWidth() / 2 - sizePage.GetWidth() / WIDTH_SEPARATOR_PAGE;
-				sepPage.y = 0;
-				sepPage.width = sizePage.GetWidth() / WIDTH_SEPARATOR_PAGE ;
-				sepPage.height = sizePage.GetHeight();
-				wxDCClipper clipsepPage(memDC, sepPage);
-				memDC.SetBackground(this->GetBackgroundColour());
-				memDC.Clear();
 			}
+			currentPageNrPartial = pageNr + 1;
+			// each page fades to the background, up to the middle
+			memDC.SelectObject(wxNullBitmap);
+			fadePages(middle, sizePage.GetWidth() / WIDTH_SEPARATOR_PAGE);
 		}
+		Refresh();
 	}
 	else
 	{
