@@ -2395,14 +2395,32 @@ void musicxmlcompile::addOrnament(c_ornament *ornament, c_musicxmlevent *musicxm
 	}
 
 }
-void musicxmlcompile::createImperativePartOrnament(c_ornament *ornament,int nrPart, int nrStaff, int end_measure,int end_start_t, int division_measure, int division_beat , int division_quarter )
+bool musicxmlcompile::isOrnamentInMeasure(const c_ornament &ornament, int measureNr, int original_measureNr, int repeat)
+{
+	// check if the position of the ornament matches a measure of the compiled score. Same rule for all the ornaments :
+	// !measureNr      : measure number in the compiled score
+	// measureNr       : measure number in the original score, each time it is played
+	// mark.measureNr  : measure number relative to the mark, each time it is played
+	// *repeat         : restricts to this repetition of the measure
+
+	if ((ornament.repeat >= 0) && (repeat != ornament.repeat))
+		return false;
+	if (ornament.absolute_measureNr)
+		return (measureNr == ornament.measureNumber);
+	if (ornament.mark_prefix == -1)
+		return (original_measureNr == ornament.measureNumber);
+	if ((ornament.mark_prefix >= 0) && (ornament.mark_prefix < (int)(lMeasureMarks.size())))
+		return (original_measureNr == ornament.measureNumber + lMeasureMarks[ornament.mark_prefix].number - 1);
+	return false;
+}
+void musicxmlcompile::createImperativePartOrnament(c_ornament *ornament,int nrPart, int nrStaff, const c_measure &measure, int end_measure,int end_start_t)
 {
 
 	c_musicxmlevent m(nrPart, nrStaff, 0,
-		ornament->measureNumber, ornament->measureNumber, ornament->t, 
+		measure.number, measure.original_number, ornament->t, 
 		end_measure,end_start_t , 0,
-		division_measure, division_beat, division_quarter,
-		0, -128, 0);
+		measure.division_measure, measure.division_beat, measure.division_quarter,
+		measure.repeat, -128, 0);
 	m.played = false;
 	m.visible = false;
 	addOrnament(ornament, &m,0);
@@ -2410,33 +2428,55 @@ void musicxmlcompile::createImperativePartOrnament(c_ornament *ornament,int nrPa
 }
 void musicxmlcompile::createImperativeOrnament(c_ornament *ornament)
 {
+	// create the ornament in each measure of the compiled score which matches its position
+	for (auto & measure : compiled_score->parts[0].measures)
+	{
+		if (isOrnamentInMeasure(*ornament, measure.number, measure.original_number, measure.repeat))
+			createImperativeMeasureOrnament(ornament, measure);
+	}
+}
+void musicxmlcompile::createImperativeMeasureOrnament(c_ornament *ornament, const c_measure &measure)
+{
+	if (ornament->t >= measure.division_measure)
+		return;
 	// look for next start, to finish a new virtual note for the ornament
 	c_musicxmlevent* after_musicxmlevent = NULL;
 	for (auto & musicxmlevent : lMusicxmlevents ) 
 	{
-		if ((musicxmlevent.start_measureNr > ornament->measureNumber) || ((musicxmlevent.start_measureNr == ornament->measureNumber) && (musicxmlevent.start_t > ornament->t)))
+		if ((musicxmlevent.start_measureNr > measure.number) || ((musicxmlevent.start_measureNr == measure.number) && (musicxmlevent.start_t > ornament->t)))
 		{
 			after_musicxmlevent = &musicxmlevent;
 			break;
 		}
 	}
-	if (!after_musicxmlevent)
-		return;
-	if (ornament->t >= after_musicxmlevent->division_measure)
-		return;
+	int end_measure, end_t;
+	if (after_musicxmlevent)
+	{
+		end_measure = after_musicxmlevent->start_measureNr;
+		end_t = after_musicxmlevent->start_t;
+	}
+	else
+	{
+		// no next start : valid only on the last note of the score, up to the end of the measure
+		if (lMusicxmlevents.empty())
+			return;
+		c_musicxmlevent & last = lMusicxmlevents.back();
+		if ((last.start_measureNr != measure.number) || (last.start_t != ornament->t))
+			return;
+		end_measure = measure.number;
+		end_t = measure.division_measure;
+	}
 	if (ornament->partNr >= 0 )
 	{
 		if ( ornament->staffNr >= 0 )
 		{
-			createImperativePartOrnament(ornament,ornament->partNr,ornament->staffNr, after_musicxmlevent->start_measureNr,after_musicxmlevent->start_t,
-					after_musicxmlevent->division_measure, after_musicxmlevent->division_beat,after_musicxmlevent->division_quarter);
+			createImperativePartOrnament(ornament,ornament->partNr,ornament->staffNr, measure, end_measure, end_t);
 			return ;
 		}
 		for(int s = 0 ; s < 2 ; s++ )
 		{
 			ornament->staffNr = s ;
-			createImperativePartOrnament(ornament,ornament->partNr,s , after_musicxmlevent->start_measureNr,after_musicxmlevent->start_t,
-					after_musicxmlevent->division_measure, after_musicxmlevent->division_beat,after_musicxmlevent->division_quarter);
+			createImperativePartOrnament(ornament,ornament->partNr,s , measure, end_measure, end_t);
 		}
 		ornament->staffNr = -1 ;
 		return ;
@@ -2448,8 +2488,7 @@ void musicxmlcompile::createImperativeOrnament(c_ornament *ornament)
 		for(int s = 0 ; s < 2 ; s ++ )
 		{
 			ornament->staffNr = s ;
-			createImperativePartOrnament(ornament,p,s , after_musicxmlevent->start_measureNr,after_musicxmlevent->start_t,
-					after_musicxmlevent->division_measure, after_musicxmlevent->division_beat,after_musicxmlevent->division_quarter);
+			createImperativePartOrnament(ornament,p,s , measure, end_measure, end_t);
 		}
 	}
 	ornament->partNr = -1 ;
@@ -2467,9 +2506,17 @@ void musicxmlcompile::addOrnaments()
 	{
 		if (ornament.t == NULL_INT)
 		{
-			int division_beat, division_quarter, division_measure;
-			division_beat  = getDivision(ornament.measureNumber, &division_quarter, &division_measure);
-			ornament.t = ornament.tInBeat + (ornament.beat - 1) * division_beat;
+			// the beat is the one of the measure where the ornament is located
+			int division_beat = 0;
+			for (auto & measure : compiled_score->parts[0].measures)
+			{
+				if (isOrnamentInMeasure(ornament, measure.number, measure.original_number, measure.repeat))
+				{
+					division_beat = measure.division_beat;
+					break;
+				}
+			}
+			ornament.t = ornament.tInBeat + (wxMax(ornament.beat, 1) - 1) * division_beat; // without beat : start of the measure
 		}
 	}
 
@@ -2507,33 +2554,12 @@ void musicxmlcompile::addOrnaments()
 			nr_ornament++;
 			if ( ! (ornament.processed) )
 			{
-				bool measureOk = false;
-				if (ornament.absolute_measureNr)
-				{
-					// an absolute measure-nr ( starting with ! ) 
-					measureOk = (musicxmlevent.start_measureNr == ornament.measureNumber);
-				}
-				else
-				{
-					if (ornament.mark_prefix ==  -1 )
-					{
-						// a relative measure-nr ( a number without ! prefix )
-						measureOk = (musicxmlevent.original_measureNr == ornament.measureNumber);
-					}
-					else
-					{
-						// a mark free-text, which refer to a meauser-nr
-						if ((ornament.mark_prefix >= 0) && (ornament.mark_prefix < (int)(lMeasureMarks.size())))
-							measureOk = (musicxmlevent.original_measureNr == ornament.measureNumber + lMeasureMarks[ornament.mark_prefix].number - 1);
-					}
-				}
 				if
-				(		measureOk
+				(		isOrnamentInMeasure(ornament, musicxmlevent.start_measureNr, musicxmlevent.original_measureNr, musicxmlevent.repeat)
 						 && (musicxmlevent.start_t == ornament.t)
 						 && ((ornament.chord_order < 0) || (musicxmlevent.chord_order == ornament.chord_order))
 						 && ((ornament.partNr < 0) || (musicxmlevent.partNr == ornament.partNr))
 						 && ((ornament.staffNr < 0) || (musicxmlevent.staffNr == NULL_INT) || (musicxmlevent.staffNr == ornament.staffNr))
-						 && ((ornament.repeat < 0) || (musicxmlevent.repeat == ornament.repeat))
 					)
 				{
 					// right measure, repeatition, time, staff, part, chord-order : calculate the ornament in the ornaments_musicXmlEvents
@@ -4230,16 +4256,10 @@ std::vector <c_annotation> musicxmlcompile::getAnnotations(int pageNr)
 		if (annotation.text.empty())
 			continue;
 
-		int measureNumber = ornament.measureNumber;
-		if ((!ornament.absolute_measureNr) && (ornament.mark_prefix >= 0) && (ornament.mark_prefix < (int)(lMeasureMarks.size())))
-			measureNumber += lMeasureMarks[ornament.mark_prefix].number - 1;
-
 		// a measure can be played many times : one annotation for each
 		for (auto & measure : compiled_score->parts[0].measures)
 		{
-			if ((ornament.absolute_measureNr ? measure.number : measure.original_number) != measureNumber)
-				continue;
-			if ((ornament.repeat >= 0) && (measure.repeat != ornament.repeat))
+			if (!isOrnamentInMeasure(ornament, measure.number, measure.original_number, measure.repeat))
 				continue;
 
 			// look for the best event with a graphical position :

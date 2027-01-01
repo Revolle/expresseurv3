@@ -385,8 +385,10 @@ private:
 	void clearOrnaments();
 	void singleOrnaments();
 	//void createOrnament(c_ornament *ornament);
+	bool isOrnamentInMeasure(const c_ornament &ornament, int measureNr, int original_measureNr, int repeat);
 	void createImperativeOrnament(c_ornament *ornament);
-	void createImperativePartOrnament(c_ornament *ornament,int nrPart,int nrStaff, int end_measure,int end_start_t, int division_measure, int division_beat , int division_quarter );
+	void createImperativeMeasureOrnament(c_ornament *ornament, const c_measure &measure);
+	void createImperativePartOrnament(c_ornament *ornament,int nrPart,int nrStaff, const c_measure &measure, int end_measure,int end_start_t);
 	void addGraces(std::vector<std::vector<int>> gracePitches, bool before, c_musicxmlevent *musicxmlevent);
 	void addOrnament(c_ornament *ornament, c_musicxmlevent *musicxmlevent,int nr_ornament);
 	void compileCrescendo();
