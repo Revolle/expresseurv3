@@ -1,12 +1,12 @@
 
 [Setup]
 AppName=ExpresseurV3
-AppVersion=3.63
+AppVersion=3.64
 DefaultDirName={autopf}\ExpresseurV3
 DefaultGroupName=ExpresseurV3
 UninstallDisplayIcon={app}\expresseur.ico
 OutputDir="..\expresseurV3_VC\setup"
-OutputBaseFilename=ExpresseurV3_63_setup
+OutputBaseFilename=ExpresseurV3_64_setup
 Compression=lzma2
 SolidCompression=yes
 ArchitecturesAllowed=x64compatible
